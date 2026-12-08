@@ -3,7 +3,7 @@ import type { FastifyReply } from "fastify";
 import type { z } from "zod";
 import type { Db } from "../db/client.js";
 import { readCursorRow } from "../ingest/cursor.js";
-import type { IndexerMeta } from "./schemas.js";
+import type { HealthPoolMetrics, IndexerMeta } from "./schemas.js";
 
 export interface ApiDeps {
   db: Db;
@@ -11,6 +11,10 @@ export interface ApiDeps {
   latestLedger: () => Promise<number>;
   /** /health reports "lagging" (503) beyond this many ledgers. */
   maxLagLedgers: number;
+  /** Optional safe Postgres pool counters exposed on /health. */
+  poolMetrics?: () => HealthPoolMetrics;
+  /** Max milliseconds to wait for the /health DB readiness probe (default 2000). */
+  dbProbeTimeoutMs?: number;
 }
 
 /** Parse request input with Zod; on failure send 400 and return undefined. */
