@@ -54,6 +54,20 @@ inconsistent state (`fatal` log "indexer stopped"); Railway restarts it up to 10
 repeating "indexer stopped" needs a human: see the error before anything else. Registry
 changes apply on the next restart.
 
+## Event retention policy (`chain_events`)
+
+To prevent unbounded Postgres growth and enforce privacy minimization (`H-09`), raw rows in
+`chain_events` are pruned on a bounded retention window:
+
+- **`EVENT_RETENTION_DAYS`** (default: `90`): rows with `ledger_time < now - EVENT_RETENTION_DAYS`
+  are deleted in bounded batches (`1000` rows per batch) using the `chain_events_ledger_time_idx`
+  index. Set to `0` to disable pruning explicitly.
+- **`EVENT_PRUNE_INTERVAL_MS`** (default: `3600000`, 1 hour): interval between periodic pruning
+  passes (one pass also runs at startup).
+- **Materialized state is never pruned:** pruning only deletes expired rows from `chain_events`.
+  `locks`, `tranches`, `payees`, and `indexer_cursor` are untouched, so active/historical lock
+  views and ingestion cursor continuity remain intact.
+
 ## Current testnet deployment
 
 - Railway project `kinlock-indexer-testnet`, services `indexer` and `Postgres` (PITR enabled).

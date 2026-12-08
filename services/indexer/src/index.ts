@@ -5,6 +5,7 @@ import { buildServer } from "./api/server.js";
 import { loadConfig } from "./config.js";
 import { createDb } from "./db/client.js";
 import { runPoller } from "./ingest/poller.js";
+import { pruneExpiredChainEvents } from "./ingest/retention.js";
 import { syncRegistry } from "./registry/sync.js";
 import { createRpcClient } from "./rpc/client.js";
 import { createLockReader } from "./rpc/locks.js";
@@ -39,6 +40,22 @@ async function joinRegistry(): Promise<void> {
 if (!config.REGISTRY_DIR) log.warn("REGISTRY_DIR unset: payees will have no display data");
 await joinRegistry();
 const registryTimer = setInterval(joinRegistry, config.REGISTRY_SYNC_MS);
+
+// Bounded retention pruning for raw chain_events: failures are logged, never fatal.
+async function pruneEvents(): Promise<void> {
+  if (config.EVENT_RETENTION_DAYS === 0) return;
+  try {
+    const r = await pruneExpiredChainEvents(db, { retentionDays: config.EVENT_RETENTION_DAYS });
+    if (r.deleted > 0) log.info(r, "pruned expired chain_events");
+  } catch (err) {
+    log.error({ err }, "chain_events retention prune failed");
+  }
+}
+await pruneEvents();
+const pruneTimer =
+  config.EVENT_RETENTION_DAYS > 0
+    ? setInterval(pruneEvents, config.EVENT_PRUNE_INTERVAL_MS)
+    : undefined;
 
 const app = buildServer(
   { db, latestLedger, maxLagLedgers: config.MAX_LAG_LEDGERS },
@@ -77,6 +94,7 @@ try {
   process.exitCode = 1;
 } finally {
   clearInterval(registryTimer);
+  if (pruneTimer) clearInterval(pruneTimer);
   await app.close();
   await close();
 }

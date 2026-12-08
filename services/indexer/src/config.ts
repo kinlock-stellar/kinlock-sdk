@@ -29,6 +29,14 @@ const ConfigSchema = z.object({
    * platform proxy; 0 only when the service is directly reachable and nothing sets XFF.
    */
   TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(1),
+  /**
+   * Bounded retention window (in days) for raw `chain_events` rows.
+   * Rows with `ledger_time < now - EVENT_RETENTION_DAYS` are pruned periodically without
+   * affecting `locks`, `tranches`, `payees`, or `indexer_cursor`. Set to `0` to disable pruning.
+   */
+  EVENT_RETENTION_DAYS: z.coerce.number().int().min(0).default(90),
+  /** Interval between periodic `chain_events` retention pruning passes (ms). */
+  EVENT_PRUNE_INTERVAL_MS: z.coerce.number().int().positive().default(3_600_000),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
