@@ -44,7 +44,7 @@ const env = (name, testnetDefault) => {
 
 const rpcUrl = process.env.STELLAR_RPC_URL ?? net.rpc;
 // An empty KINLOCK_INDEXER_URL means "no indexer": preflight's two warnings report unknown.
-const indexerUrl = env("KINLOCK_INDEXER_URL", "https://indexer-production-705a.up.railway.app");
+const indexerUrl = env("KINLOCK_INDEXER_URL", "");
 const config = {
   rpcUrl,
   networkPassphrase: net.passphrase,

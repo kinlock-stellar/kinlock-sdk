@@ -1,7 +1,7 @@
 # Kinlock Indexer List API Reference
 
 > **Roadmap reference:** `M2-20` (Public HTTP reference for the list API).  
-> **Base URL (testnet):** `https://indexer-production-705a.up.railway.app`  
+> **Base URL:** `https://<your-indexer-host>` (the indexer is self-hosted from `services/indexer`)  
 > **Source contract:** `kinlock` on Soroban (Stellar testnet)  
 > **Related specifications:** `AGENTS.md` §3.3, §8.2; `docs/ARCHITECTURE.md` §3; `services/indexer/src/api/schemas.ts`
 
@@ -79,7 +79,7 @@ None.
 #### Example: Healthy (200 OK)
 ```http
 GET /health HTTP/1.1
-Host: indexer-production-705a.up.railway.app
+Host: <your-indexer-host>
 ```
 ```json
 {
@@ -151,7 +151,7 @@ Lists escrow locks matching optional search and filter criteria. Returns locks o
 #### Example Request
 ```http
 GET /locks?sender=GBBUI4N57S3TBUZTUKQPKWY5DERT2ZHQN4LLQZ747W7CD5HU3FGHWDH3&limit=2 HTTP/1.1
-Host: indexer-production-705a.up.railway.app
+Host: <your-indexer-host>
 ```
 
 #### Example Response (200 OK)
@@ -247,7 +247,7 @@ Fetches full details for a single escrow lock, including all constituent disburs
 #### Example Request
 ```http
 GET /locks/1 HTTP/1.1
-Host: indexer-production-705a.up.railway.app
+Host: <your-indexer-host>
 ```
 
 #### Example Response (200 OK)
@@ -348,7 +348,7 @@ Registry metadata fields (`slug`, `displayName`, `country`, `localCurrency`, `ci
 #### Example Request
 ```http
 GET /payees?category=School&limit=1 HTTP/1.1
-Host: indexer-production-705a.up.railway.app
+Host: <your-indexer-host>
 ```
 
 #### Example Response (200 OK)
@@ -417,7 +417,7 @@ Receipt lookup aid: maps an emitted contract event transaction hash and event in
 #### Example Request
 ```http
 GET /events/a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0/0 HTTP/1.1
-Host: indexer-production-705a.up.railway.app
+Host: <your-indexer-host>
 ```
 
 #### Example Response (200 OK)

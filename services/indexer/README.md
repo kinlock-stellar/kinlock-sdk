@@ -57,6 +57,6 @@ changes apply on the next restart.
 ## Current testnet deployment
 
 - Railway project `kinlock-indexer-testnet`, services `indexer` and `Postgres` (PITR enabled).
-- API: https://indexer-production-705a.up.railway.app (`/health`, `/locks`, `/payees`).
+- API: self-hosted from this package (`/health`, `/locks`, `/payees`). No public testnet instance is running today.
 - Deployed 2026-10-07 from `main` at the sdk#11 merge, contract
   `CCSHDQFRYFC3AHV5NE6ULQW6X2CMG5RPANBORDXJGSUD6UKECASJQBRI`, registry `fixtures/`.

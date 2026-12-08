@@ -33,15 +33,15 @@ The **Kinlock SDK and Indexer** form the integration layer connecting frontends,
 
 | Resource | Link / Reference |
 |---|---|
-| **Live Indexer API (Testnet)** | [indexer-production-705a.up.railway.app](https://indexer-production-705a.up.railway.app) (`GET /health`) |
-| **Interactive API Documentation** | [indexer-production-705a.up.railway.app/docs](https://indexer-production-705a.up.railway.app/docs) |
+| **Indexer API (self-hosted)** | [`services/indexer`](services/indexer) — no public testnet instance is running today |
+| **API Documentation** | [`services/indexer/docs/API.md`](services/indexer/docs/API.md) (self-hosted; no public instance) |
 | **Live Web App (Testnet)** | [kinlock-app.vercel.app](https://kinlock-app.vercel.app) |
 | **Documentation Hub** | [kinlock-stellar.github.io](https://kinlock-stellar.github.io) |
 | **Contract ID (Testnet)** | [`CCSHDQFRYFC3AHV5NE6ULQW6X2CMG5RPANBORDXJGSUD6UKECASJQBRI`](https://stellar.expert/explorer/testnet/contract/CCSHDQFRYFC3AHV5NE6ULQW6X2CMG5RPANBORDXJGSUD6UKECASJQBRI) |
-| **Admin Address (2-of-3 Multisig)** | `GDFOEZ673H2FMB4UUD57BPR76PJJQJCK7U2LND25QW5377Y6VUGKCWPV` |
-| **Allowlisted USDC SAC Address** | `CAQCFVLOBWSG3DRR6CE67D5Q46MVAJWJ2K7G4GB5T3D56D3N25T7P2N6` |
+| **Admin Address (2-of-3 Multisig)** | `GDTJN6RPBRSW4XLX7GHFSTRZJA7PRJUCI5DZLZ3LL2Y24EOJVQ4E7SHB` |
+| **Allowlisted USDC SAC Address** | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 | **Product Video Demo** | [media/kinlock-brag.mp4](media/kinlock-brag.mp4) |
-| **Official Release Tag** | [`v0.3.0`](https://github.com/kinlock-stellar/kinlock-sdk/releases/tag/v0.3.0) |
+| **Latest Release Tag** | [`sdk-v0.3.2`](https://github.com/kinlock-stellar/kinlock-sdk/releases/tag/sdk-v0.3.2) |
 
 ---
 

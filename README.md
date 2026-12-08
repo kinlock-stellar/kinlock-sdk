@@ -7,9 +7,9 @@
 
 The TypeScript client for the `kinlock` contract (`packages/sdk`) and the event indexer plus list API (`services/indexer`).
 
-> **Status: SDK v0.3.0 released; indexer built and running on testnet.** Both halves work. What's left is multi-`schema_version` handler coverage (`M2-10`), the tier-3/archive verification path (`M2-16`, blocked on the archive decision `M0-09`), and lag alerting (`M2-15`). See `ROADMAP.md`.
+> **Status: SDK v0.3.2 released (release tarballs, ADR-0026); the indexer is built and deployable from `services/indexer`.** Both halves work. What's left is multi-`schema_version` handler coverage (`M2-10`), the tier-3/archive verification path (`M2-16`, blocked on the archive decision `M0-09`), and lag alerting (`M2-15`). See `ROADMAP.md`.
 
-**Try it live (testnet):** [kinlock-app.vercel.app](https://kinlock-app.vercel.app) · **Docs:** [kinlock-stellar.github.io](https://kinlock-stellar.github.io) · **Indexer:** [indexer-production-705a.up.railway.app](https://indexer-production-705a.up.railway.app) (`GET /health`)
+**Try it live (testnet):** [kinlock-app.vercel.app](https://kinlock-app.vercel.app) · **Docs:** [kinlock-stellar.github.io](https://kinlock-stellar.github.io) · **Indexer:** self-hosted from [`services/indexer`](services/indexer) (no public testnet instance today)
 
 ## See it in action
 
@@ -96,7 +96,7 @@ Routes: `GET /health` (returns 503 when lagging), `/locks`, `/locks/:id`, `/paye
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
-Vitest runs both projects (15 test files: 9 SDK test files, 6 indexer test files against in-process Postgres via PGlite; 165 tests total as of 2026-10). Node 20, TypeScript 7, Biome for lint and format. `publish.yml` attaches a `.tgz` to a GitHub Release on any `sdk-v*` tag — packages ship as release artifacts, not through npm (ADR-0026).
+Vitest runs both projects (17 test files, including indexer tests against in-process Postgres via PGlite; 202 tests total as of 2026-12). Node 20, TypeScript 7, Biome for lint and format. `publish.yml` attaches a `.tgz` to a GitHub Release on any `sdk-v*` tag — packages ship as release artifacts, not through npm (ADR-0026).
 
 ## Maintainers
 
