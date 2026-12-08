@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Kinlock-Org/kinlock-sdk",
+    "url": "https://github.com/kinlock-stellar/kinlock-sdk",
     "directory": "packages/sdk"
   },
   "main": "dist/index.js",
@@ -29,7 +29,7 @@
     "prepublishOnly": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@kinlock/contract": "https://github.com/Kinlock-Org/kinlock-contracts/releases/download/bindings-v0.2.0/kinlock-contract-0.2.0.tgz",
+    "@kinlock/contract": "https://github.com/kinlock-stellar/kinlock-contracts/releases/download/bindings-v0.2.0/kinlock-contract-0.2.0.tgz",
     "@stellar/stellar-sdk": "17.2.1",
     "buffer": "6.0.3",
     "zod": "4.6.7"

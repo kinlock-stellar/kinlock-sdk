@@ -1,15 +1,15 @@
 # kinlock-sdk
 
-[![CI](https://github.com/Kinlock-Org/kinlock-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/Kinlock-Org/kinlock-sdk/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Kinlock-Org/kinlock-sdk/badge)](https://scorecard.dev/viewer/?uri=github.com/Kinlock-Org/kinlock-sdk)
+[![CI](https://github.com/kinlock-stellar/kinlock-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/kinlock-stellar/kinlock-sdk/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/kinlock-stellar/kinlock-sdk/badge)](https://scorecard.dev/viewer/?uri=github.com/kinlock-stellar/kinlock-sdk)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/Kinlock-Org/kinlock-sdk)](https://github.com/Kinlock-Org/kinlock-sdk/releases)
+[![Release](https://img.shields.io/github/v/release/kinlock-stellar/kinlock-sdk)](https://github.com/kinlock-stellar/kinlock-sdk/releases)
 
 The TypeScript client for the `kinlock` contract (`packages/sdk`) and the event indexer plus list API (`services/indexer`).
 
 > **Status: SDK v0.3.0 released; indexer built and running on testnet.** Both halves work. What's left is multi-`schema_version` handler coverage (`M2-10`), the tier-3/archive verification path (`M2-16`, blocked on the archive decision `M0-09`), and lag alerting (`M2-15`). See `ROADMAP.md`.
 
-**Try it live (testnet):** [kinlock-app.vercel.app](https://kinlock-app.vercel.app) · **Docs:** [kinlock-org.github.io](https://kinlock-org.github.io) · **Indexer:** [indexer-production-705a.up.railway.app](https://indexer-production-705a.up.railway.app) (`GET /health`)
+**Try it live (testnet):** [kinlock-app.vercel.app](https://kinlock-app.vercel.app) · **Docs:** [kinlock-stellar.github.io](https://kinlock-stellar.github.io) · **Indexer:** [indexer-production-705a.up.railway.app](https://indexer-production-705a.up.railway.app) (`GET /health`)
 
 ## See it in action
 
@@ -102,20 +102,19 @@ Vitest runs both projects (15 test files: 9 SDK test files, 6 indexer test files
 
 | Name | Role | GitHub | Contact |
 |---|---|---|---|
-| Adenike Ajala | Core Maintainer (Smart Contracts & Protocol) | [@abrcrmb](https://github.com/abrcrmb) | [Email](mailto:adenikeajala2018@gmail.com) |
-| Ayobami Yazar | Core Maintainer (Full-Stack & Integrations) | [@YazarAyobami](https://github.com/YazarAyobami) | [Email](mailto:Yazarayobami76@gmail.com) |
+| king-daveed | Core Maintainer | [@king-daveed](https://github.com/king-daveed) | [Email](mailto:davidayobami123@gmail.com) |
 
 ## Community & Discussions
 
-- **Discussions:** [GitHub Discussions](https://github.com/Kinlock-Org/kinlock-sdk/discussions)
-- **Documentation Portal:** [kinlock-org.github.io](https://kinlock-org.github.io)
+- **Discussions:** [GitHub Discussions](https://github.com/kinlock-stellar/kinlock-sdk/discussions)
+- **Documentation Portal:** [kinlock-stellar.github.io](https://kinlock-stellar.github.io)
 - **Report Security Vulnerabilities:** Follow [`SECURITY.md`](SECURITY.md)
 
 ## Contributors
 
 Thanks to everyone who has contributed to Kinlock!
 
-[![Contributors](https://contrib.rocks/image?repo=Kinlock-Org/kinlock-sdk)](https://github.com/Kinlock-Org/kinlock-sdk/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=kinlock-stellar/kinlock-sdk)](https://github.com/kinlock-stellar/kinlock-sdk/graphs/contributors)
 
 ## Read first
 
@@ -125,6 +124,6 @@ Thanks to everyone who has contributed to Kinlock!
 - [`packages/sdk/API.md`](packages/sdk/API.md): every public export, with params, return types, and examples
 - [`services/indexer/README.md`](services/indexer/README.md): deployment, env vars, gap recovery
 
-Docs in `docs/` are read-only copies synced from [Kinlock-Org/.github](https://github.com/Kinlock-Org/.github).
+Docs in `docs/` are read-only copies synced from [kinlock-stellar/.github](https://github.com/kinlock-stellar/.github).
 
-Found a documentation gap (missing, unclear, or outdated docs)? File it at [Kinlock-Org.github.io](https://github.com/Kinlock-Org/Kinlock-Org.github.io/issues/new/choose) with `area:sdk`, the org's documentation hub, not here.
+Found a documentation gap (missing, unclear, or outdated docs)? File it at [kinlock-stellar.github.io](https://github.com/kinlock-stellar/kinlock-stellar.github.io/issues/new/choose) with `area:sdk`, the org's documentation hub, not here.
