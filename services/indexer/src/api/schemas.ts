@@ -134,12 +134,22 @@ export interface ChainEvent {
 export type EventResponse = IndexerMeta & { event: ChainEvent };
 export type PayeesResponse = IndexerMeta & { payees: Payee[]; next: string | null };
 
+export interface HealthPoolMetrics {
+  totalCount: number;
+  idleCount: number;
+  waitingCount: number;
+}
+
 export interface HealthResponse {
-  status: "ok" | "lagging" | "unknown";
+  status: "ok" | "lagging" | "unknown" | "db_unavailable";
+  /** Whether the database readiness probe succeeded within the timeout. */
+  dbReady: boolean;
   indexedLedger: number | null;
   latestLedger: number | null;
   /** latestLedger - indexedLedger. */
   lagLedgers: number | null;
   /** When the indexer last committed a batch. */
   lastBatchAt: string | null;
+  /** Safe connection pool counters (no PII or connection strings), or null when unavailable. */
+  pool: HealthPoolMetrics | null;
 }

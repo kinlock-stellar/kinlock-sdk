@@ -11,7 +11,7 @@ import { createLockReader } from "./rpc/locks.js";
 
 const config = loadConfig();
 const log = pino({ name: "kinlock-indexer" });
-const { db, close } = createDb(config.DATABASE_URL);
+const { db, close, poolMetrics } = createDb(config.DATABASE_URL);
 const controller = new AbortController();
 
 const rpc = createRpcClient(config.STELLAR_RPC_URLS);
@@ -41,7 +41,7 @@ await joinRegistry();
 const registryTimer = setInterval(joinRegistry, config.REGISTRY_SYNC_MS);
 
 const app = buildServer(
-  { db, latestLedger, maxLagLedgers: config.MAX_LAG_LEDGERS },
+  { db, latestLedger, maxLagLedgers: config.MAX_LAG_LEDGERS, poolMetrics },
   { trustProxy: config.TRUST_PROXY },
 );
 await app.listen({ port: config.PORT, host: "0.0.0.0" });
