@@ -134,12 +134,21 @@ export interface ChainEvent {
 export type EventResponse = IndexerMeta & { event: ChainEvent };
 export type PayeesResponse = IndexerMeta & { payees: Payee[]; next: string | null };
 
+export interface PoolMetrics {
+  total: number;
+  idle: number;
+  waiting: number;
+}
+
 export interface HealthResponse {
-  status: "ok" | "lagging" | "unknown";
+  status: "ok" | "lagging" | "unknown" | "unhealthy";
+  dbReady: boolean;
   indexedLedger: number | null;
   latestLedger: number | null;
   /** latestLedger - indexedLedger. */
   lagLedgers: number | null;
   /** When the indexer last committed a batch. */
   lastBatchAt: string | null;
+  /** Postgres connection pool counters; null when not backed by a pg Pool. */
+  pool: PoolMetrics | null;
 }

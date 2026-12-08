@@ -1,7 +1,7 @@
 /** Shared request/response helpers for the list API routes. */
 import type { FastifyReply } from "fastify";
 import type { z } from "zod";
-import type { Db } from "../db/client.js";
+import type { Db, DbPoolMetrics } from "../db/client.js";
 import { readCursorRow } from "../ingest/cursor.js";
 import type { IndexerMeta } from "./schemas.js";
 
@@ -11,6 +11,10 @@ export interface ApiDeps {
   latestLedger: () => Promise<number>;
   /** /health reports "lagging" (503) beyond this many ledgers. */
   maxLagLedgers: number;
+  /** Optional connection pool metrics reader (omitted in PGlite tests). */
+  poolMetrics?: () => DbPoolMetrics;
+  /** Max time (ms) /health waits for the DB readiness probe before returning 503. */
+  dbReadyTimeoutMs?: number;
 }
 
 /** Parse request input with Zod; on failure send 400 and return undefined. */

@@ -6,7 +6,18 @@ import * as schema from "./schema.js";
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
-export function createDb(url: string): { db: Db; close: () => Promise<void> } {
+/** Non-sensitive connection pool counters exposed on /health. */
+export interface DbPoolMetrics {
+  total: number;
+  idle: number;
+  waiting: number;
+}
+
+export function createDb(url: string): {
+  db: Db;
+  close: () => Promise<void>;
+  poolMetrics: () => DbPoolMetrics;
+} {
   // Remote databases need TLS explicitly (a tunneled connection can otherwise fail or
   // run without it); the timeouts turn a hung connection into an error instead of a
   // request that never finishes. Loopback hosts and explicit `sslmode=disable`
@@ -26,5 +37,13 @@ export function createDb(url: string): { db: Db; close: () => Promise<void> } {
     max: 10,
     connectionTimeoutMillis: 10_000,
   });
-  return { db: drizzle(pool, { schema }), close: () => pool.end() };
+  return {
+    db: drizzle(pool, { schema }),
+    close: () => pool.end(),
+    poolMetrics: () => ({
+      total: pool.totalCount,
+      idle: pool.idleCount,
+      waiting: pool.waitingCount,
+    }),
+  };
 }

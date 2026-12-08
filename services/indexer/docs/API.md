@@ -62,19 +62,22 @@ Exposes indexer synchronization health and replication lag against the Stellar n
 #### Parameters
 None.
 
-#### Threshold Logic (`routes/health.ts:10-34`)
-- Status is `"ok"` (`HTTP 200`) when `lagLedgers <= maxLagLedgers` (default threshold: `10` ledgers).
-- Status is `"lagging"` (`HTTP 503`) when `lagLedgers > maxLagLedgers`.
-- Status is `"unknown"` (`HTTP 503`) when the chain tip cannot be retrieved from RPC or the cursor is uninitialized.
+#### Threshold Logic (`routes/health.ts`)
+- Status is `"ok"` (`HTTP 200`) when Postgres is ready (`dbReady: true`) and `lagLedgers <= maxLagLedgers` (default threshold: `10` ledgers).
+- Status is `"lagging"` (`HTTP 503`) when Postgres is ready and `lagLedgers > maxLagLedgers`.
+- Status is `"unknown"` (`HTTP 503`) when Postgres is ready but the chain tip cannot be retrieved from RPC or the cursor is uninitialized.
+- Status is `"unhealthy"` (`HTTP 503`) when the Postgres readiness probe fails or exceeds the readiness timeout (default `2000ms`).
 
 #### Response Schema (`HealthResponse`)
 | Field | Type | Nullable | Description |
 |---|---|:---:|---|
-| `status` | `"ok" \| "lagging" \| "unknown"` | No | Overall health classification |
-| `indexedLedger` | `integer` | Yes | Highest ledger committed by indexer; `null` before first batch |
-| `latestLedger` | `integer` | Yes | Latest ledger reported by Stellar RPC; `null` if RPC unreachable |
+| `status` | `"ok" \| "lagging" \| "unknown" \| "unhealthy"` | No | Overall health classification |
+| `dbReady` | `boolean` | No | Whether Postgres answered the readiness probe within timeout |
+| `indexedLedger` | `integer` | Yes | Highest ledger committed by indexer; `null` before first batch or when DB is unreachable |
+| `latestLedger` | `integer` | Yes | Latest ledger reported by Stellar RPC; `null` if RPC or DB unreachable |
 | `lagLedgers` | `integer` | Yes | Difference `max(0, latestLedger - indexedLedger)`; `null` if unknown |
 | `lastBatchAt` | `string` (ISO 8601 UTC) | Yes | Timestamp when indexer last committed a batch to Postgres |
+| `pool` | `{ total: integer, idle: integer, waiting: integer }` | Yes | Non-sensitive Postgres connection pool counters; `null` when no `pg.Pool` is attached |
 
 #### Example: Healthy (200 OK)
 ```http
