@@ -14,7 +14,7 @@ The **Kinlock SDK and Indexer** form the integration layer connecting frontends,
 
 - **Real-World Problem:** Institutional escrow and programmatic payment locks require bulletproof transaction construction, deterministic preflight validations, and sub-second list queries without compromising non-custodial or privacy principles.
 - **Components & Stellar Architecture:**
-  - **`packages/sdk` (`@kinlock/sdk` v0.3.0):**
+  - **`packages/sdk` (`@kinlock/sdk` v0.3.2, latest release):**
     - High-level TypeScript client wrapping generated Soroban bindings (`@kinlock/contract`).
     - Full transaction lifecycles: `createLock`, `createDirectLock`, `release`, `refund`, `decline`, `getLock`, `verifyReceipt`.
     - Zero-PII reference hashing: `ref_hash = sha256(reference ‖ salt)`. URL fragment generation (`buildClaimLink`, `parseClaimLink`) guarantees that memo references never reach any server or log.
