@@ -42,10 +42,10 @@ The Kinlock Indexer polls Soroban contract events from the Stellar blockchain, d
 | Method | Path | Purpose | State Source | Status Codes |
 |---|---|---|---|---|
 | GET | `/health` | Indexer lag and ledger synchronization status | Indexer cursor + RPC tip | 200, 503 |
-| GET | `/locks` | Paginated list of locks (newest first) | Indexer state | 200, 400 |
-| GET | `/locks/:id` | Detailed lock view with scheduled tranches | Indexer state | 200, 400, 404 |
-| GET | `/payees` | Paginated list of verified registry payees | Indexer state + Registry | 200, 400 |
-| GET | `/events/:txHash/:eventIndex` | Contract event receipt lookup aid | Indexer state | 200, 400, 404 |
+| GET | `/locks` | Paginated list of locks (newest first) | Indexer state | 200, 400, 429 |
+| GET | `/locks/:id` | Detailed lock view with scheduled tranches | Indexer state | 200, 400, 404, 429 |
+| GET | `/payees` | Paginated list of verified registry payees | Indexer state + Registry | 200, 400, 429 |
+| GET | `/events/:txHash/:eventIndex` | Contract event receipt lookup aid | Indexer state | 200, 400, 404, 429 |
 
 ---
 
@@ -117,7 +117,7 @@ Lists escrow locks matching optional search and filter criteria. Returns locks o
 |---|---|:---:|---|
 | `sender` | `string` | No | Stellar G-address (Ed25519 public key) or C-address (Contract ID) |
 | `payee_id` | `string` | No | 32-byte hex string (64 lowercase hex characters `^[0-9a-f]{64}$`) |
-| `ref_hash` | `string` | No | 32-byte lowercase hex string; used with `payee_id` for duplicate preflight check |
+| `ref_hash` | `string` | No | 32-byte lowercase hex string; must be paired with `payee_id` or `sender` (bare `ref_hash` returns `400` `invalid_query`) |
 | `state` | `string` | No | One of: `"Open"`, `"Completed"`, `"Refunded"`, `"Declined"` |
 | `limit` | `integer` | No | Min: `1`, Max: `100`, Default: `50` |
 | `before` | `string` | No | Return locks with `id < before` (cursor pagination). Use previous `next` value. |
@@ -453,3 +453,30 @@ Host: indexer-production-705a.up.railway.app
   "error": "not_found"
 }
 ```
+
+---
+
+## 4. Rate Limiting & Error Responses
+
+### 4.1 Rate Limiting (`server.ts`)
+
+All public list and lookup routes (`/locks`, `/locks/:id`, `/payees`, `/events/:txHash/:eventIndex`) are rate-limited per client IP using a fixed-window in-memory limiter (`RATE_LIMIT_MAX = 120` requests per `RATE_LIMIT_WINDOW_MS = 60000` ms / 60 seconds).
+
+- **Health exemption:** `GET /health` (including query strings like `/health?...`) is never rate-limited.
+- **Proxy handling:** Behind a reverse proxy (`trustProxy`), the limiter keys on the proxy-appended client IP, ignoring spoofed client-prepended `X-Forwarded-For` prefixes.
+- **Response when exceeded:** HTTP **`429 Too Many Requests`** with a **`Retry-After`** header (seconds remaining in the current window) and JSON body:
+
+```json
+{
+  "error": "rate_limited"
+}
+```
+
+### 4.2 Standard Error Payloads
+
+| HTTP Status | `error` Code | Trigger | Payload Shape |
+|---|---|---|---|
+| `400` | `bad_request` | Zod validation failure on query or path params (`LocksQuery`, `LockParams`, `PayeesQuery`, `EventParams`) | `{ "error": "bad_request", "issues": [{ "path": "...", "message": "..." }] }` |
+| `400` | `invalid_query` | Bare `ref_hash` on `GET /locks` without `payee_id` or `sender` | `{ "error": "invalid_query", "message": "..." }` |
+| `404` | `not_found` | Lock or event not found in indexer Postgres database | `{ "error": "not_found" }` |
+| `429` | `rate_limited` | Client exceeded `120` requests per `60000` ms window (includes `Retry-After` header) | `{ "error": "rate_limited" }` |
