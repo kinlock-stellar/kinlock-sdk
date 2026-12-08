@@ -34,6 +34,24 @@ export interface KinlockConfig {
   allowHttp?: boolean;
   /** Kinlock list API, for preflight's indexer-backed warnings only. Never used for money pages. */
   indexerUrl?: string;
+  /** Archive Soroban RPC endpoint for Tier 3 (`archive`) receipt verification beyond live RPC retention. */
+  archiveUrl?: string;
+  /** Optional custom chain-archive provider callback for Tier 3 (`archive`) receipt verification. */
+  archiveProvider?: (params: {
+    txHash: string;
+    eventIndex: number;
+    contractId: Address;
+  }) => Promise<{
+    txStatus: "SUCCESS" | "FAILED" | "NOT_FOUND";
+    event?: {
+      id: string;
+      txHash: string;
+      ledgerClosedAt: string;
+      inSuccessfulContractCall?: boolean;
+      topic: unknown[];
+      value: unknown;
+    } | null;
+  }>;
 }
 
 /** The account that signs, and the wallet function that signs for it. */

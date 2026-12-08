@@ -10,10 +10,12 @@
  * lock and tranche the event refers to (a lookup aid only), and `get_lock` must confirm it on chain:
  * the tranche released with that amount, or the lock refunded / declined for that amount.
  * Payment is confirmed; transaction details are not.
- * Tier 3 (`archive`) needs an archive provider (M0-09, M2-16); until then older receipts whose
- * lock entry is gone report `unverifiable`, never valid.
+ * Tier 3 (`archive`): when the transaction has aged out of live RPC and the lock entry is pruned
+ * (or no indexer is configured), the SDK queries the configured archive RPC (`config.archiveUrl`)
+ * or custom `config.archiveProvider` directly without trusting the indexer DB. If no archive source
+ * is configured or the archive is unreachable, it reports `unverifiable`, never valid.
  */
-import { rpc, scValToNative } from "@stellar/stellar-sdk";
+import { rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { z } from "zod";
 import { getLock, type KinlockConfig } from "./client.js";
 import { KinlockError } from "./errors.js";
@@ -28,7 +30,7 @@ export interface ReceiptRef {
   eventIndex: number;
   /** Optional: fail when the confirmed lock's payee differs (tier 2). */
   payeeId?: string;
-  /** Optional: fail when the confirmed lock's payout snapshot differs (tier 2). */
+  /** Optional: fail when the confirmed lock's or event's payout snapshot differs. */
   payout?: Address;
 }
 
@@ -42,7 +44,7 @@ export interface VerifiedReceipt {
   payout?: Address;
   /** Refunded only. */
   refundReason?: RefundReason;
-  /** Tier 1 only: when the transaction's ledger closed (ISO 8601 UTC). */
+  /** Tier 1 and Tier 3: when the transaction's ledger closed (ISO 8601 UTC). */
   ledgerTime?: string;
 }
 
@@ -52,7 +54,7 @@ export type VerifyReceiptReason =
   | "not_found"
   /** The chain contradicts what the receipt claims (e.g. the tranche isn't released). */
   | "mismatch"
-  /** Too old for RPC and no way to confirm on chain yet (needs tier 3, or no indexer). */
+  /** Too old for RPC and no way to confirm on chain (no archive configured, or source unreachable). */
   | "unverifiable";
 
 export interface VerifyReceiptResult {
@@ -100,14 +102,66 @@ const EventFields = z.object({
   reason: z.array(z.string()).length(1).optional(),
 });
 
-/** Tier 1. Returns null when the transaction is outside RPC retention (or never existed). */
-async function liveRpc(
+interface ChainEventLike {
+  id: string;
+  txHash: string;
+  ledgerClosedAt: string;
+  inSuccessfulContractCall?: boolean;
+  topic: unknown[];
+  value: unknown;
+}
+
+function verifyContractEvent(
+  event: ChainEventLike | undefined | null,
+  ref: ReceiptRef,
+  tier: "live_rpc" | "archive",
+): VerifyReceiptResult {
+  if (!event) return outcome("not_found");
+  if (event.txHash !== ref.txHash || Number(event.id.split("-")[1]) !== ref.eventIndex) {
+    return outcome("not_found");
+  }
+  // `getTransaction` already confirmed the whole transaction succeeded. Real RPC responses
+  // often omit `inSuccessfulContractCall` on an event rather than setting it true, so only
+  // reject when the source explicitly marks it false.
+  if (event.inSuccessfulContractCall === false) return outcome("not_found");
+
+  const [nameTopic, keyTopic] = event.topic;
+  const kind = nameTopic ? KINDS[String(scValToNative(nameTopic as xdr.ScVal))] : undefined;
+  const lockId = keyTopic ? scValToNative(keyTopic as xdr.ScVal) : undefined;
+  const fields = EventFields.safeParse(scValToNative(event.value as xdr.ScVal));
+  if (!kind || typeof lockId !== "bigint" || !fields.success) return outcome("not_found");
+  if (!KNOWN_SCHEMA_VERSIONS.has(fields.data.schema_version)) return outcome("not_found");
+
+  const f = fields.data;
+  if (ref.payout && kind === "Released" && f.payout && f.payout !== ref.payout) {
+    return outcome("mismatch", { kind });
+  }
+
+  return outcome("verified", {
+    tier,
+    kind,
+    receipt: {
+      lockId,
+      amount: f.amount,
+      ...(kind === "Released" && f.idx !== undefined ? { trancheIndex: f.idx } : {}),
+      ...(kind === "Released" && f.payout ? { payout: f.payout } : {}),
+      ...(kind === "Refunded" && f.reason ? { refundReason: f.reason[0] as RefundReason } : {}),
+      ledgerTime: new Date(event.ledgerClosedAt).toISOString(),
+    },
+  });
+}
+
+async function queryRpcServer(
+  rpcUrl: string,
   config: KinlockConfig,
   ref: ReceiptRef,
+  tier: "live_rpc" | "archive",
 ): Promise<VerifyReceiptResult | null> {
-  const server = new rpc.Server(config.rpcUrl, { allowHttp: config.allowHttp ?? false });
+  const server = new rpc.Server(rpcUrl, { allowHttp: config.allowHttp ?? false });
   const tx = await server.getTransaction(ref.txHash);
-  if (tx.status === rpc.Api.GetTransactionStatus.NOT_FOUND) return null;
+  if (tx.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
+    return tier === "archive" ? outcome("not_found") : null;
+  }
   if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS) return outcome("not_found");
 
   const { events } = await server.getEvents({
@@ -119,32 +173,34 @@ async function liveRpc(
   const event = events.find(
     (e) => e.txHash === ref.txHash && Number(e.id.split("-")[1]) === ref.eventIndex,
   );
-  if (!event) return outcome("not_found");
-  // `getTransaction` above already confirmed the whole transaction succeeded. Real RPC responses
-  // (confirmed against soroban-testnet.stellar.org) often omit `inSuccessfulContractCall` on an
-  // event rather than setting it true, so only reject when the RPC explicitly marks it false.
-  if (event.inSuccessfulContractCall === false) return outcome("not_found");
+  return verifyContractEvent(event, ref, tier);
+}
 
-  const [nameTopic, keyTopic] = event.topic;
-  const kind = nameTopic ? KINDS[String(scValToNative(nameTopic))] : undefined;
-  const lockId = keyTopic ? scValToNative(keyTopic) : undefined;
-  const fields = EventFields.safeParse(scValToNative(event.value));
-  if (!kind || typeof lockId !== "bigint" || !fields.success) return outcome("not_found");
-  if (!KNOWN_SCHEMA_VERSIONS.has(fields.data.schema_version)) return outcome("not_found");
+/** Tier 1. Returns null when the transaction is outside RPC retention (or never existed). */
+async function liveRpc(
+  config: KinlockConfig,
+  ref: ReceiptRef,
+): Promise<VerifyReceiptResult | null> {
+  return queryRpcServer(config.rpcUrl, config, ref, "live_rpc");
+}
 
-  const f = fields.data;
-  return outcome("verified", {
-    tier: "live_rpc",
-    kind,
-    receipt: {
-      lockId,
-      amount: f.amount,
-      ...(kind === "Released" && f.idx !== undefined ? { trancheIndex: f.idx } : {}),
-      ...(kind === "Released" && f.payout ? { payout: f.payout } : {}),
-      ...(kind === "Refunded" && f.reason ? { refundReason: f.reason[0] as RefundReason } : {}),
-      ledgerTime: new Date(event.ledgerClosedAt).toISOString(),
-    },
-  });
+/** Tier 3: direct verification against chain archive RPC or pluggable archive provider. */
+async function archiveVerify(config: KinlockConfig, ref: ReceiptRef): Promise<VerifyReceiptResult> {
+  if (config.archiveProvider) {
+    const res = await config.archiveProvider({
+      txHash: ref.txHash,
+      eventIndex: ref.eventIndex,
+      contractId: config.contractId,
+    });
+    if (res.txStatus !== "SUCCESS") return outcome("not_found");
+    return verifyContractEvent(res.event, ref, "archive");
+  }
+  if (config.archiveUrl) {
+    return (
+      (await queryRpcServer(config.archiveUrl, config, ref, "archive")) ?? outcome("not_found")
+    );
+  }
+  return outcome("unverifiable");
 }
 
 const IndexedEvent = z.object({
@@ -217,7 +273,17 @@ export async function verifyReceipt(
 ): Promise<VerifyReceiptResult> {
   checkRef(ref);
   try {
-    return (await liveRpc(config, ref)) ?? (await lockState(config, ref));
+    const tier1 = await liveRpc(config, ref);
+    if (tier1) return tier1;
+
+    const tier2 = await lockState(config, ref);
+    if (tier2.valid || tier2.reason === "mismatch") return tier2;
+
+    const hasArchive = Boolean(config.archiveUrl || config.archiveProvider);
+    if (hasArchive && tier2.reason === "unverifiable") {
+      return await archiveVerify(config, ref);
+    }
+    return tier2;
   } catch (e) {
     if (e instanceof KinlockError && e.code === "INVALID_INPUT") throw e;
     return outcome("unverifiable");

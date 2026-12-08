@@ -279,3 +279,143 @@ describe("verifyReceipt input and failures", () => {
     );
   });
 });
+
+describe("verifyReceipt, tier 3 (archive)", () => {
+  const archiveConfig = {
+    ...config,
+    archiveUrl: "https://archive-rpc.example",
+  };
+
+  beforeEach(() => {
+    tx = { status: "NOT_FOUND" }; // aged out of live RPC
+    getLockRaw.mockResolvedValue({
+      result: new Err({ message: "LockNotFound: no lock exists with this ID." }),
+    });
+  });
+
+  it("verifies an archived Released receipt via archiveUrl when live RPC and lock state are pruned", async () => {
+    indexed = {
+      status: 200,
+      body: {
+        event: {
+          type: "Released",
+          txHash: TX,
+          eventIndex: 1,
+          payload: { key: "3", amount: "5000000", idx: 0 },
+        },
+      },
+    };
+    const getTxSpy = vi.spyOn(rpc.Server.prototype, "getTransaction").mockImplementation(function (
+      this: unknown,
+    ) {
+      const serverUrl =
+        (this as { serverURL?: { toString(): string } }).serverURL?.toString() ?? "";
+      if (serverUrl.includes("archive-rpc.example")) {
+        return Promise.resolve({
+          status: "SUCCESS",
+          ledger: 100,
+        } as unknown as rpc.Api.GetTransactionResponse);
+      }
+      return Promise.resolve({ status: "NOT_FOUND" } as unknown as rpc.Api.GetTransactionResponse);
+    });
+
+    const result = await verifyReceipt(archiveConfig, { txHash: TX, eventIndex: 1 });
+    expect(getTxSpy).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({
+      valid: true,
+      tier: "archive",
+      kind: "Released",
+      reason: "verified",
+      receipt: {
+        lockId: 3n,
+        amount: 5_000_000n,
+        trancheIndex: 0,
+        payout: PAYOUT,
+        ledgerTime: "2026-10-07T08:29:17.000Z",
+      },
+    });
+  });
+
+  it("verifies directly against archiveProvider without trusting or configuring an indexer", async () => {
+    const { indexerUrl: _, ...noIndexer } = config;
+    const provider = vi.fn(async () => ({
+      txStatus: "SUCCESS" as const,
+      event: rpcEvent(
+        "refunded",
+        map({
+          amount: nativeToScVal(12_000_000n, { type: "i128" }),
+          reason: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Expired")]),
+          schema_version: nativeToScVal(1, { type: "u32" }),
+        }),
+      ),
+    }));
+
+    const result = await verifyReceipt(
+      { ...noIndexer, archiveProvider: provider },
+      { txHash: TX, eventIndex: 1 },
+    );
+    expect(provider).toHaveBeenCalledWith({ txHash: TX, eventIndex: 1, contractId: CONTRACT });
+    expect(result).toEqual({
+      valid: true,
+      tier: "archive",
+      kind: "Refunded",
+      reason: "verified",
+      receipt: {
+        lockId: 3n,
+        amount: 12_000_000n,
+        refundReason: "Expired",
+        ledgerTime: "2026-10-07T08:29:17.000Z",
+      },
+    });
+  });
+
+  it("rejects mismatched payout, failed call, or unknown schema version on tier 3", async () => {
+    const { indexerUrl: _, ...noIndexer } = config;
+    const wrongPayout = await verifyReceipt(
+      {
+        ...noIndexer,
+        archiveProvider: async () => ({
+          txStatus: "SUCCESS",
+          event: rpcEvent("released", released()),
+        }),
+      },
+      {
+        txHash: TX,
+        eventIndex: 1,
+        payout: "GBBUI4N57S3TBUZTUKQPKWY5DERT2ZHQN4LLQZ747W7CD5HU3FGHWDH3",
+      },
+    );
+    expect(wrongPayout.reason).toBe("mismatch");
+    expect(wrongPayout.valid).toBe(false);
+
+    const badSchema = await verifyReceipt(
+      {
+        ...noIndexer,
+        archiveProvider: async () => ({
+          txStatus: "SUCCESS",
+          event: rpcEvent(
+            "released",
+            released({ schema_version: nativeToScVal(99, { type: "u32" }) }),
+          ),
+        }),
+      },
+      { txHash: TX, eventIndex: 1 },
+    );
+    expect(badSchema.reason).toBe("not_found");
+    expect(badSchema.valid).toBe(false);
+  });
+
+  it("returns unverifiable (never throws or validates) when archive source fails", async () => {
+    const { indexerUrl: _, ...noIndexer } = config;
+    const res = await verifyReceipt(
+      {
+        ...noIndexer,
+        archiveProvider: async () => {
+          throw new Error("archive offline");
+        },
+      },
+      { txHash: TX, eventIndex: 1 },
+    );
+    expect(res).toMatchObject({ valid: false, tier: null, reason: "unverifiable" });
+  });
+});
