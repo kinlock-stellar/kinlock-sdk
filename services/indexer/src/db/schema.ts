@@ -35,7 +35,10 @@ export const chainEvents = pgTable(
     eventIndex: integer("event_index").notNull(),
     payload: jsonb("payload").notNull(),
   },
-  (t) => [unique("chain_events_tx_event_unique").on(t.txHash, t.eventIndex)],
+  (t) => [
+    unique("chain_events_tx_event_unique").on(t.txHash, t.eventIndex),
+    index("chain_events_ledger_time_idx").on(t.ledgerTime),
+  ],
 );
 
 export const indexerCursor = pgTable("indexer_cursor", {

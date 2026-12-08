@@ -1,0 +1,1 @@
+CREATE INDEX "chain_events_ledger_time_idx" ON "chain_events" USING btree ("ledger_time");
