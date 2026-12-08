@@ -1,7 +1,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildServer } from "../src/api/server.js";
+import {
+  CATEGORIES,
+  EventParams,
+  LOCK_STATES,
+  LockParams,
+  LocksQuery,
+  MAX_LIMIT,
+  PayeesQuery,
+} from "../src/api/schemas.js";
+import { buildServer, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS } from "../src/api/server.js";
 import type { Db } from "../src/db/client.js";
 
 export interface RouteEntry {
@@ -131,5 +140,43 @@ describe("API documentation parity (Roadmap M2-20, Issue #35)", () => {
     expect(paths).toContain("GET /locks/:id");
     expect(paths).toContain("GET /payees");
     expect(paths).toContain("GET /events/:txHash/:eventIndex");
+  });
+
+  it("documents every query and path parameter defined in schemas.ts", () => {
+    const docContent = readFileSync(docPath, "utf-8");
+    for (const key of Object.keys(LocksQuery.shape)) {
+      expect(docContent, `LocksQuery.${key}`).toContain(`\`${key}\``);
+    }
+    for (const key of Object.keys(PayeesQuery.shape)) {
+      expect(docContent, `PayeesQuery.${key}`).toContain(`\`${key}\``);
+    }
+    for (const key of Object.keys(LockParams.shape)) {
+      expect(docContent, `LockParams.${key}`).toContain(`\`${key}\``);
+    }
+    for (const key of Object.keys(EventParams.shape)) {
+      expect(docContent, `EventParams.${key}`).toContain(`\`${key}\``);
+    }
+  });
+
+  it("documents all enum values and MAX_LIMIT from schemas.ts", () => {
+    const docContent = readFileSync(docPath, "utf-8");
+    for (const state of LOCK_STATES) {
+      expect(docContent, `LOCK_STATES.${state}`).toContain(`"${state}"`);
+    }
+    for (const cat of CATEGORIES) {
+      expect(docContent, `CATEGORIES.${cat}`).toContain(`"${cat}"`);
+    }
+    expect(docContent).toContain(`Max: \`${MAX_LIMIT}\``);
+  });
+
+  it("documents rate-limit constants, 429 Retry-After header, and all standard error codes", () => {
+    const docContent = readFileSync(docPath, "utf-8");
+    expect(docContent).toContain(String(RATE_LIMIT_MAX));
+    expect(docContent).toContain(String(RATE_LIMIT_WINDOW_MS));
+    expect(docContent).toContain("429");
+    expect(docContent).toContain("Retry-After");
+    for (const code of ["bad_request", "invalid_query", "not_found", "rate_limited"]) {
+      expect(docContent, `error code ${code}`).toContain(code);
+    }
   });
 });
