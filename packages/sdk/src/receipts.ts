@@ -185,10 +185,7 @@ async function liveRpc(
 }
 
 /** Tier 3: direct verification against chain archive RPC or pluggable archive provider. */
-async function archiveVerify(
-  config: KinlockConfig,
-  ref: ReceiptRef,
-): Promise<VerifyReceiptResult> {
+async function archiveVerify(config: KinlockConfig, ref: ReceiptRef): Promise<VerifyReceiptResult> {
   if (config.archiveProvider) {
     const res = await config.archiveProvider({
       txHash: ref.txHash,
@@ -199,7 +196,9 @@ async function archiveVerify(
     return verifyContractEvent(res.event, ref, "archive");
   }
   if (config.archiveUrl) {
-    return (await queryRpcServer(config.archiveUrl, config, ref, "archive")) ?? outcome("not_found");
+    return (
+      (await queryRpcServer(config.archiveUrl, config, ref, "archive")) ?? outcome("not_found")
+    );
   }
   return outcome("unverifiable");
 }

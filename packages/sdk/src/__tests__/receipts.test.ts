@@ -308,9 +308,13 @@ describe("verifyReceipt, tier 3 (archive)", () => {
     const getTxSpy = vi.spyOn(rpc.Server.prototype, "getTransaction").mockImplementation(function (
       this: unknown,
     ) {
-      const serverUrl = (this as { serverURL?: { toString(): string } }).serverURL?.toString() ?? "";
+      const serverUrl =
+        (this as { serverURL?: { toString(): string } }).serverURL?.toString() ?? "";
       if (serverUrl.includes("archive-rpc.example")) {
-        return Promise.resolve({ status: "SUCCESS", ledger: 100 } as unknown as rpc.Api.GetTransactionResponse);
+        return Promise.resolve({
+          status: "SUCCESS",
+          ledger: 100,
+        } as unknown as rpc.Api.GetTransactionResponse);
       }
       return Promise.resolve({ status: "NOT_FOUND" } as unknown as rpc.Api.GetTransactionResponse);
     });
@@ -389,7 +393,10 @@ describe("verifyReceipt, tier 3 (archive)", () => {
         ...noIndexer,
         archiveProvider: async () => ({
           txStatus: "SUCCESS",
-          event: rpcEvent("released", released({ schema_version: nativeToScVal(99, { type: "u32" }) })),
+          event: rpcEvent(
+            "released",
+            released({ schema_version: nativeToScVal(99, { type: "u32" }) }),
+          ),
         }),
       },
       { txHash: TX, eventIndex: 1 },
