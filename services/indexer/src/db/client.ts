@@ -9,11 +9,20 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 export function createDb(url: string): { db: Db; close: () => Promise<void> } {
   // Remote databases need TLS explicitly (a tunneled connection can otherwise fail or
   // run without it); the timeouts turn a hung connection into an error instead of a
-  // request that never finishes.
-  const local = /(^|\/\/)(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/.test(url);
+  // request that never finishes. Loopback hosts and explicit `sslmode=disable`
+  // (e.g. an isolated Docker network Postgres in CI) do not require TLS.
+  let local = /(^|\/\/|@)(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/.test(url);
+  let sslDisabled = false;
+  try {
+    const parsed = new URL(url);
+    local = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(parsed.hostname);
+    sslDisabled = parsed.searchParams.get("sslmode") === "disable";
+  } catch {
+    sslDisabled = /(?:[?&])sslmode=disable(?:&|$)/.test(url);
+  }
   const pool = new pg.Pool({
     connectionString: url,
-    ssl: local ? undefined : { rejectUnauthorized: true },
+    ssl: local || sslDisabled ? undefined : { rejectUnauthorized: true },
     max: 10,
     connectionTimeoutMillis: 10_000,
   });
